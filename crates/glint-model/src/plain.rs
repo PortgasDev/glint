@@ -242,6 +242,9 @@ struct Found {
 
 impl Found {
     fn add(&mut self, filter: &str, chip: &str) {
+        let br = crate::i18n::current() == crate::i18n::Language::PtBr;
+        let translated = br.then(|| pt_br::chip(filter, chip));
+        let chip = translated.as_deref().unwrap_or(chip);
         let (key, value) = filter.split_once(':').unwrap_or((filter, ""));
         let at = self
             .filters
@@ -255,7 +258,7 @@ impl Found {
             Some(at) if key == "ext" => {
                 self.filters[at].push(';');
                 self.filters[at].push_str(value);
-                self.chips[at].push_str(" or ");
+                self.chips[at].push_str(if br { " ou " } else { " or " });
                 self.chips[at].push_str(chip);
             }
             Some(_) => {}
@@ -296,7 +299,14 @@ pub fn plain_query_with(text: &str, labels: &[&str]) -> Option<Plain> {
         return None;
     }
     if !names.is_empty() {
-        found.chips.push(format!("named \u{201C}{}\u{201D}", names.join(" ")));
+        let prefix = if crate::i18n::current() == crate::i18n::Language::PtBr {
+            "nome"
+        } else {
+            "named"
+        };
+        found
+            .chips
+            .push(format!("{prefix} \u{201C}{}\u{201D}", names.join(" ")));
     }
     let query = names
         .iter()
@@ -309,6 +319,8 @@ pub fn plain_query_with(text: &str, labels: &[&str]) -> Option<Plain> {
         chips: found.chips,
     })
 }
+
+mod pt_br;
 
 /// The words of the text, as written and lowercased, and the labels this PC has.
 struct Words<'a> {
