@@ -644,13 +644,20 @@ impl AddressBar {
         // `first_place`: where this group starts among all the hints the arrows step through.
         let offers =
             |title: Option<SharedString>, list: &[Offer], base: usize, first_place: usize, cx: &mut Context<Self>| {
+                // In pt-BR the metadata heading occupies a normal row directly after "folder:".
+                // Let long text wrap naturally at larger font sizes.
+                let compact = title.is_some() && glint_model::i18n::current() == glint_model::i18n::Language::PtBr;
                 col()
-                    .mt(space(1.5))
+                    .when(!compact, |s| s.mt(space(1.5)))
                     .children(title.map(|title| {
                         div()
                             .px(space(1.5))
-                            .pb(space(0.5))
-                            .pt(space(1.))
+                            .when(!compact, |s| s.pb(space(0.5)).pt(space(1.)))
+                            .when(compact, |s| {
+                                s.py(space(1.))
+                                    .line_height(space(OFFER_LINE))
+                                    .font_weight(FontWeight::MEDIUM)
+                            })
                             .text_color(t.muted_foreground)
                             .child(title)
                     }))
